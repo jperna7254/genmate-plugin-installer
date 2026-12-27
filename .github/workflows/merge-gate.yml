@@ -105,15 +105,17 @@ jobs:
           }
           [IO.File]::AppendAllText($env:GITHUB_PATH, "$python`n")
       - name: Run the PR's new tests on the old code
+        id: revert
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python -X utf8 "$env:ProgramData\projio-factory-gate\scripts\revert-check"
           exit $LASTEXITCODE
       # A run never posted or finished, as when a setup step failed or the job ran out of time, is failed here, so the
-      # gate never waits on the head for good.
+      # gate never waits on the head for good. Only after a step that did not succeed: a step that exits 0 has posted
+      # its verdict, and GitHub's list of check runs may still show it in progress.
       - name: Finish a Revert check left unfinished
-        if: ${{ always() }}
+        if: ${{ always() && steps.revert.outcome != 'success' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
